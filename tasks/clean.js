@@ -5,7 +5,7 @@ import {createTask} from './task.js';
 import {removeFolder} from './utils.js';
 
 async function clean({platforms, debug}) {
-    const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platform !== PLATFORM.API && platforms[platform]);
+    const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platforms[platform]);
     for (const platform of enabledPlatforms) {
         await removeFolder(getDestDir({debug, platform}));
     }

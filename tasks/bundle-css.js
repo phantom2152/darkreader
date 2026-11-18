@@ -53,7 +53,7 @@ async function bundleCSSEntry(entry, plus) {
 }
 
 async function writeFiles(dest, platforms, debug, css) {
-    const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platform !== PLATFORM.API && platforms[platform]);
+    const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platforms[platform]);
     for (const platform of enabledPlatforms) {
         const dir = getDestDir({debug, platform});
         await writeFile(`${dir}/${dest}`, css);
@@ -95,7 +95,7 @@ export function createBundleCSSTask(cssEntries) {
                 if (!platforms[platform]) {
                     continue;
                 }
-                const css = await bundleCSSEntry(entry, platform === PLATFORM.CHROMIUM_MV2_PLUS || platform === PLATFORM.CHROMIUM_MV3_PLUS);
+                const css = await bundleCSSEntry(entry, false);
                 await writeFiles(entry.dest, {[platform]: true}, debug, css);
             }
         }
@@ -110,7 +110,7 @@ export function createBundleCSSTask(cssEntries) {
             });
         });
         for (const entry of entries) {
-            const css = await bundleCSSEntry(entry, true);
+            const css = await bundleCSSEntry(entry, false);
             await writeFiles(entry.dest, platforms, true, css);
         }
 

@@ -24,7 +24,6 @@ function html(platform, title, hasLoader, hasStyleSheet, compatibility) {
             '        />',
         ] : null,
         '        <script src="index.js" defer></script>',
-        (compatibility && platform === PLATFORM.CHROMIUM_MV2) ? '        <script src="compatibility.js" defer></script>' : null,
         '    </head>',
         '',
         hasLoader ? [
@@ -50,7 +49,7 @@ const htmlEntries = [
         hasStyleSheet: false,
         hasCompatibilityCheck: false,
         reloadType: reload.FULL,
-        platforms: [PLATFORM.CHROMIUM_MV2, PLATFORM.CHROMIUM_MV2_PLUS, PLATFORM.FIREFOX_MV2, PLATFORM.THUNDERBIRD],
+        platforms: [PLATFORM.FIREFOX_MV2],
     },
     {
         title: 'Dark Reader settings',
@@ -99,7 +98,7 @@ async function writeEntry({path, title, hasLoader, hasStyleSheet, hasCompatibili
 export function createBundleHTMLTask(htmlEntries) {
     const bundleHTML = async ({platforms, debug}) => {
         const promises = [];
-        const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platform !== PLATFORM.API && platforms[platform]);
+        const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platforms[platform]);
         for (const entry of htmlEntries) {
             if (entry.platforms && !entry.platforms.some((platform) => platforms[platform])) {
                 continue;

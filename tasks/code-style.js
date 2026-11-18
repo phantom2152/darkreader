@@ -20,21 +20,6 @@ const options = {
 
 const extensions = ['html', 'css', 'js'];
 
-async function processAPIBuildModule(filepath) {
-    const code = await readFile(filepath);
-    const formatted = await format(code, {
-        ...options,
-        filepath,
-    });
-    if (code !== formatted) {
-        await writeFile(filepath, formatted);
-    }
-}
-
-async function processAPIBuild() {
-    await processAPIBuildModule('darkreader.js');
-    await processAPIBuildModule('darkreader.mjs');
-}
 
 async function processExtensionPlatform(platform) {
     const dir = getDestDir({debug: false, platform});
@@ -56,11 +41,9 @@ async function codeStyle({platforms, debug}) {
         throw new Error('code-style task does not support debug builds');
     }
     const promisses = [];
-    if (platforms[PLATFORM.API]) {
-        promisses.push(processAPIBuild());
-    }
+
     Object.values(PLATFORM)
-        .filter((platform) => platform !== PLATFORM.API && platforms[platform])
+        .filter((platform) => platforms[platform])
         .forEach((platform) => promisses.push(processExtensionPlatform(platform)));
     await Promise.all(promisses);
 }
