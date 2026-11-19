@@ -8,58 +8,23 @@ import {getFontList} from '../utils';
 
 import Body from './components/body';
 import {fixNotClosingPopupOnNavigation} from './utils/issues';
-import {initAltUI, shouldUseAltUI} from '@plus/popup/plus-body';
 
-declare const __PLUS__: boolean;
-
-function renderBody(data: ExtensionData, fonts: string[], installation: {date: number; version: string}, actions: ExtensionActions) {
-    if (data.settings.previewNewDesign) {
-        if (!document.documentElement.classList.contains('preview')) {
-            document.documentElement.classList.add('preview');
-        }
-    } else if (document.documentElement.classList.contains('preview')) {
-        document.documentElement.classList.remove('preview');
-    }
-
-    if (data.news && data.news.length > 0) {
-        const latest = data.news[0];
-        if (latest && !latest.displayed) {
-            actions.markNewsAsDisplayed([latest.id]);
-        }
-    }
-
+function renderBody(data: ExtensionData, fonts: string[], actions: ExtensionActions) {
     sync(document.body, (
-        <Body data={data} actions={actions} fonts={fonts} installation={installation} />
+        <Body data={data} actions={actions} fonts={fonts} />
     ));
 }
 
-async function getInstallationData() {
-    return new Promise<any>((resolve) => {
-        chrome.storage.local.get<Record<string, any>>({installation: {}}, (data) => {
-            if (data?.installation?.version) {
-                resolve(data.installation);
-            } else {
-                resolve({});
-            }
-        });
-    });
-}
-
 async function start() {
-    if (__PLUS__ && shouldUseAltUI()) {
-        return await initAltUI();
-    }
-
     const connector = new Connector();
     window.addEventListener('unload', () => connector.disconnect());
 
-    const [data, fonts, installation] = await Promise.all([
+    const [data, fonts] = await Promise.all([
         connector.getData(),
         getFontList(),
-        getInstallationData(),
     ]);
-    renderBody(data, fonts, installation, connector);
-    connector.subscribeToChanges((data) => renderBody(data, fonts, installation, connector));
+    renderBody(data, fonts, connector);
+    connector.subscribeToChanges((data) => renderBody(data, fonts, connector));
 }
 
 window.addEventListener('load', start);

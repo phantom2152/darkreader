@@ -3,7 +3,6 @@ import {isEdge, isMobile} from './platform';
 
 export const HOMEPAGE_URL = 'https://darkreader.org';
 export const BLOG_URL = 'https://darkreader.org/blog/';
-export const NEWS_URL = 'https://darkreader.org/blog/posts.json';
 export const DEVTOOLS_DOCS_URL = 'https://github.com/darkreader/darkreader/blob/main/CONTRIBUTING.md';
 export const DONATE_URL = 'https://darkreader.org/support-us/';
 export const GITHUB_URL = 'https://github.com/darkreader/darkreader';
@@ -41,6 +40,3 @@ export function getHelpURL(): string {
     return `${HELP_URL}/${matchLocale}/`;
 }
 
-export function getBlogPostURL(postId: string): string {
-    return `${BLOG_URL}${postId}/`;
-}
