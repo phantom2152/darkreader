@@ -1,6 +1,6 @@
-import type {DebugMessageBGtoCS, MessageBGtoCS, MessageCStoBG, MessageCStoUI, MessageUItoCS} from '../definitions';
-import {isSystemDarkModeEnabled, runColorSchemeChangeDetector, stopColorSchemeChangeDetector, emulateColorScheme} from '../utils/media-query';
-import {DebugMessageTypeBGtoCS, MessageTypeBGtoCS, MessageTypeCStoBG, MessageTypeCStoUI, MessageTypeUItoCS} from '../utils/message';
+import type { MessageBGtoCS, MessageCStoBG, MessageCStoUI, MessageUItoCS} from '../definitions';
+import {isSystemDarkModeEnabled, runColorSchemeChangeDetector, stopColorSchemeChangeDetector} from '../utils/media-query';
+import { MessageTypeBGtoCS, MessageTypeCStoBG, MessageTypeCStoUI, MessageTypeUItoCS} from '../utils/message';
 import {generateUID} from '../utils/uid';
 import {HOMEPAGE_URL} from '../utils/links';
 import {activateTheme} from '@plus/utils/theme';
@@ -11,14 +11,10 @@ import {createOrUpdateDynamicTheme, removeDynamicTheme, cleanDynamicThemeCache} 
 import {collectCSS} from './dynamic-theme/css-collection';
 import {createOrUpdateStyle, removeStyle} from './style';
 import {createOrUpdateSVGFilter, removeSVGFilter} from './svg-filter';
-import {logWarn, logInfoCollapsed} from './utils/log';
-
-declare const __DEBUG__: boolean;
-declare const __TEST__: boolean;
+import {logInfoCollapsed} from './utils/log';
 
 let unloaded = false;
 
-let darkReaderDynamicThemeStateForTesting: 'loading' | 'ready' = 'loading';
 
 declare const __CHROMIUM_MV2__: boolean;
 declare const __CHROMIUM_MV3__: boolean;
@@ -47,9 +43,6 @@ function cleanup() {
     stopColorSchemeChangeDetector();
 }
 
-function sendMessageForTesting(uuid: string) {
-    document.dispatchEvent(new CustomEvent('test-message', {detail: uuid}));
-}
 
 function sendMessage(message: MessageCStoBG | MessageCStoUI): true | undefined {
     if (unloaded) {
@@ -92,13 +85,7 @@ function sendMessage(message: MessageCStoBG | MessageCStoUI): true | undefined {
     }
 }
 
-function onMessage(message: MessageBGtoCS | MessageUItoCS | DebugMessageBGtoCS) {
-    if (__DEBUG__ && message.type === DebugMessageTypeBGtoCS.RELOAD) {
-        logWarn('Cleaning up before update');
-        cleanup();
-        return;
-    }
-
+function onMessage(message: MessageBGtoCS | MessageUItoCS) {
     if ((message as MessageBGtoCS).scriptId !== scriptId && message.type !== MessageTypeUItoCS.EXPORT_CSS) {
         return;
     }
@@ -155,11 +142,6 @@ function onMessage(message: MessageBGtoCS | MessageUItoCS | DebugMessageBGtoCS) 
                         onDarkThemeDetected();
                     }
                 }, detectorHints);
-            }
-            if (__TEST__) {
-                darkReaderDynamicThemeStateForTesting = 'ready';
-                sendMessageForTesting('darkreader-dynamic-theme-ready');
-                sendMessageForTesting(`darkreader-dynamic-theme-ready-${document.location.pathname}`);
             }
             break;
         }
@@ -270,72 +252,3 @@ if (location.origin === HOMEPAGE_URL) {
     }, {once: true});
 }
 
-if (__TEST__) {
-    async function awaitDOMContentLoaded() {
-        if (document.readyState === 'loading') {
-            return new Promise<void>((resolve) => {
-                addEventListener('DOMContentLoaded', () => resolve(), {passive: true});
-            });
-        }
-    }
-
-    async function awaitDarkReaderReady() {
-        if (darkReaderDynamicThemeStateForTesting !== 'ready') {
-            return new Promise<void>((resolve) => {
-                document.addEventListener('test-message', (event) => {
-                    const message = (event as CustomEvent).detail;
-                    if (message === 'darkreader-dynamic-theme-ready' && darkReaderDynamicThemeStateForTesting === 'ready') {
-                        resolve();
-                    }
-                }, {passive: true});
-            });
-        }
-    }
-
-    const socket = new WebSocket(`ws://localhost:8894`);
-    socket.onopen = async () => {
-        document.addEventListener('test-message', (e) => {
-            socket.send(JSON.stringify({
-                data: {
-                    type: 'page',
-                    uuid: (e as CustomEvent).detail,
-                },
-                id: null,
-            }));
-        }, {passive: true});
-
-        // Wait for DOM to be complete
-        // Note that here we wait only for DOM parsing and not for sub-resource load
-        await awaitDOMContentLoaded();
-        await awaitDarkReaderReady();
-        socket.send(JSON.stringify({
-            data: {
-                type: 'page',
-                message: 'page-ready',
-                uuid: `ready-${document.location.pathname}`,
-            },
-            id: null,
-        }));
-    };
-
-    if (__FIREFOX_MV2__) {
-        socket.onmessage = (e) => {
-            function respond(data: any) {
-                socket.send(JSON.stringify({id, data}));
-            }
-
-            const {id, data, type} = JSON.parse(e.data);
-            switch (type) {
-                case 'firefox-getColorScheme': {
-                    respond(isSystemDarkModeEnabled() ? 'dark' : 'light');
-                    break;
-                }
-                case 'firefox-emulateColorScheme': {
-                    emulateColorScheme(data);
-                    respond(undefined);
-                    break;
-                }
-            }
-        };
-    }
-}

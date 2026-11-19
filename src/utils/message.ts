@@ -21,11 +21,6 @@ export enum MessageTypeBGtoUI {
     CHANGES = 'bg-ui-changes'
 }
 
-export enum DebugMessageTypeBGtoUI {
-    CSS_UPDATE = 'debug-bg-ui-css-update',
-    UPDATE = 'debug-bg-ui-update'
-}
-
 export enum MessageTypeBGtoCS {
     ADD_CSS_FILTER = 'bg-cs-add-css-filter',
     ADD_DYNAMIC_THEME = 'bg-cs-add-dynamic-theme',
@@ -36,9 +31,6 @@ export enum MessageTypeBGtoCS {
     UNSUPPORTED_SENDER = 'bg-cs-unsupported-sender'
 }
 
-export enum DebugMessageTypeBGtoCS {
-    RELOAD = 'debug-bg-cs-reload'
-}
 
 export enum MessageTypeCStoBG {
     COLOR_SCHEME_CHANGE = 'cs-bg-color-scheme-change',
@@ -51,9 +43,6 @@ export enum MessageTypeCStoBG {
     DOCUMENT_RESUME = 'cs-bg-document-resume'
 }
 
-export enum DebugMessageTypeCStoBG {
-    LOG = 'debug-cs-bg-log'
-}
 
 export enum MessageTypeCStoUI {
     EXPORT_CSS_RESPONSE = 'cs-ui-export-css-response'

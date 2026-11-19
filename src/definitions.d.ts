@@ -2,8 +2,7 @@ import type {FilterMode} from './generators/css-filter';
 import type {ThemeEngine} from './generators/theme-engines';
 import type {AutomationMode} from './utils/automation';
 import type {ParsedColorSchemeConfig} from './utils/colorscheme-parser';
-import type {DebugMessageTypeBGtoCS, DebugMessageTypeBGtoUI, DebugMessageTypeCStoBG, MessageTypeBGtoCS, MessageTypeBGtoUI, MessageTypeCStoBG, MessageTypeCStoUI, MessageTypeUItoBG, MessageTypeUItoCS} from './utils/message';
-
+import type {MessageTypeBGtoCS, MessageTypeBGtoUI, MessageTypeCStoBG, MessageTypeCStoUI, MessageTypeUItoBG, MessageTypeUItoCS} from './utils/message';
 export type ColorScheme = 'dark' | 'light';
 
 export interface ExtensionData {
@@ -173,18 +172,6 @@ export interface MessageBGtoUI {
     data?: any;
 }
 
-export interface DebugMessageBGtoCS {
-    type: DebugMessageTypeBGtoCS;
-}
-
-export interface DebugMessageBGtoUI {
-    type: DebugMessageTypeBGtoUI;
-}
-
-export interface DebugMessageCStoBG {
-    type: DebugMessageTypeCStoBG;
-    data?: any;
-}
 
 export interface Shortcuts {
     [name: string]: string;

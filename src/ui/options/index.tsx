@@ -1,8 +1,7 @@
 import {m} from 'malevic';
 import {sync} from 'malevic/dom';
 
-import type {ExtensionData, DebugMessageBGtoCS, DebugMessageBGtoUI} from '../../definitions';
-import {DebugMessageTypeBGtoUI} from '../../utils/message';
+import type {ExtensionData} from '../../definitions';
 import {isFirefox, isMobile} from '../../utils/platform';
 import Connector from '../connect/connector';
 
@@ -30,26 +29,6 @@ document.documentElement.classList.toggle('firefox', isFirefox);
 
 start();
 
-declare const __DEBUG__: boolean;
-if (__DEBUG__) {
-    chrome.runtime.onMessage.addListener(({type}: DebugMessageBGtoCS | DebugMessageBGtoUI) => {
-        if (type === DebugMessageTypeBGtoUI.CSS_UPDATE) {
-            (document.querySelectorAll('link[rel="stylesheet"]') as NodeListOf<HTMLLinkElement>).forEach((link) => {
-                const url = link.href;
-                link.disabled = true;
-                const newLink = document.createElement('link');
-                newLink.rel = 'stylesheet';
-                newLink.href = url.replace(/\?.*$/, `?nocache=${Date.now()}`);
-                link.parentElement!.insertBefore(newLink, link);
-                link.remove();
-            });
-        }
-
-        if (type === DebugMessageTypeBGtoUI.UPDATE) {
-            location.reload();
-        }
-    });
-}
 
 if (__CHROMIUM_MV3__) {
     // See getExtensionPageTabMV3() for explanation of what it is
