@@ -1,11 +1,10 @@
 // @ts-check
 import {getDestDir, absolutePath} from './paths.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
 import {createTask} from './task.js';
 import {readJSON, writeJSON} from './utils.js';
 
-async function patchManifest(platform, debug, watch, test) {
+async function patchManifest(platform, debug) {
     const isMV3 = platform === PLATFORM.CHROMIUM_MV3;
 
     const manifest = await readJSON(absolutePath('src/manifest.json'));
@@ -19,45 +18,21 @@ async function patchManifest(platform, debug, watch, test) {
     }
     if (debug) {
         patched.version = '1';
-        patched.description = `Debug build, platform: ${platform}, watch: ${watch ? 'yes' : 'no'}.`;
-    }
-    if (debug && !test && isMV3) {
-        patched.permissions.push('tabs');
+        patched.description = `Debug build, platform: ${platform}.`;
     }
     if (debug && isMV3) {
         patched.version_name = 'Debug';
     }
-    // Needed to test settings export and CSS theme export via a download
-    if (test || debug) {
-        patched.permissions.push('downloads');
-    }
     return patched;
 }
 
-async function manifests({platforms, debug, watch, test}) {
+async function manifests({platforms, debug}) {
     const enabledPlatforms = Object.values(PLATFORM).filter((platform) => platforms[platform]);
     for (const platform of enabledPlatforms) {
-        const manifest = await patchManifest(platform, debug, watch, test);
+        const manifest = await patchManifest(platform, debug);
         const destDir = getDestDir({debug, platform});
         await writeJSON(`${destDir}/manifest.json`, manifest);
     }
 }
 
-const bundleManifestTask = createTask(
-    'bundle-manifest',
-    manifests,
-).addWatcher(
-    ['src/manifest*.json'],
-    async (changedFiles, _, buildPlatforms) => {
-        const chrome = changedFiles.some((file) => file.endsWith('manifest.json'));
-        const platforms = {};
-        for (const platform of Object.values(PLATFORM)) {
-            const changed = chrome || changedFiles.some((file) => file.endsWith(`manifest-${platform}.json`));
-            platforms[platform] = changed && buildPlatforms[platform];
-        }
-        await manifests({platforms, debug: true, watch: true, test: false});
-        reload.reload({type: reload.FULL});
-    },
-);
-
-export default bundleManifestTask;
+export default createTask('bundle-manifest', manifests);

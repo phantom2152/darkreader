@@ -1,27 +1,16 @@
 // @ts-check
 import {getDestDir} from './paths.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
 import {createTask} from './task.js';
-import {pathExists, copyFile, getPaths} from './utils.js';
+import {copyFile, getPaths} from './utils.js';
 
-/** @typedef {import('chokidar').FSWatcher} FSWatcher */
 /** @typedef {import('./types.d.ts').CopyEntry} CopyEntry */
 
 /** @type {CopyEntry[]} */
 const copyEntries = [
-    {
-        path: 'config',
-        reloadType: reload.FULL,
-    },
-    {
-        path: 'icons',
-        reloadType: reload.FULL,
-    },
-    {
-        path: 'ui/assets',
-        reloadType: reload.UI,
-    },
+    {path: 'config'},
+    {path: 'icons'},
+    {path: 'ui/assets'},
 ];
 
 /**
@@ -30,8 +19,6 @@ const copyEntries = [
  * @returns {ReturnType<typeof createTask>}
  */
 export function createCopyTask(srcDir, copyEntries) {
-    const paths = copyEntries.map((entry) => entry.path).map((path) => `${srcDir}/${path}`);
-
     /** @type {(path: string) => string} */
     const getCwdPath = (srcPath) => {
         return srcPath.substring(srcDir.length + 1);
@@ -65,25 +52,7 @@ export function createCopyTask(srcDir, copyEntries) {
         await Promise.all(promises);
     };
 
-    /** @type {(changedFiles: string[], watcher: FSWatcher, platforms: any) => Promise<void>} */
-    const onChange = async (changedFiles, _, platforms) => {
-        for (const file of changedFiles) {
-            if (await pathExists(file)) {
-                for (const platform of Object.values(PLATFORM).filter((platform) => platforms[platform])) {
-                    await copyEntry(file, {debug: true, platform});
-                }
-            }
-        }
-        reload.reload({type: reload.FULL});
-    };
-
-    return createTask(
-        'copy',
-        copyAll,
-    ).addWatcher(
-        paths,
-        onChange,
-    );
+    return createTask('copy', copyAll);
 }
 
 export default createCopyTask('src', copyEntries);

@@ -1,7 +1,6 @@
 // @ts-check
 import {getDestDir} from './paths.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
 import {createTask} from './task.js';
 import {writeFile} from './utils.js';
 
@@ -48,7 +47,6 @@ const htmlEntries = [
         hasLoader: false,
         hasStyleSheet: false,
         hasCompatibilityCheck: false,
-        reloadType: reload.FULL,
         platforms: [PLATFORM.FIREFOX_MV2],
     },
     {
@@ -57,7 +55,6 @@ const htmlEntries = [
         hasLoader: true,
         hasStyleSheet: true,
         hasCompatibilityCheck: true,
-        reloadType: reload.UI,
     },
     {
         title: 'Dark Reader settings',
@@ -65,7 +62,6 @@ const htmlEntries = [
         hasLoader: false,
         hasStyleSheet: true,
         hasCompatibilityCheck: false,
-        reloadType: reload.UI,
     },
     {
         title: 'Dark Reader developer tools',
@@ -73,7 +69,6 @@ const htmlEntries = [
         hasLoader: false,
         hasStyleSheet: true,
         hasCompatibilityCheck: false,
-        reloadType: reload.UI,
     },
     {
         title: 'Dark Reader CSS editor',
@@ -81,7 +76,6 @@ const htmlEntries = [
         hasLoader: false,
         hasStyleSheet: true,
         hasCompatibilityCheck: false,
-        reloadType: reload.UI,
     },
 ];
 

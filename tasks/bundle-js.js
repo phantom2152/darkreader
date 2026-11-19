@@ -10,11 +10,8 @@ import typescript from 'typescript';
 
 import {getDestDir, absolutePath} from './paths.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
-const {PORT} = reload;
 import {createTask} from './task.js';
 
-/** @typedef {import('chokidar').FSWatcher} FSWatcher */
 /** @typedef {import('./types.d.ts').JSEntry} JSEntry */
 /** @typedef {import('./types.d.ts').TaskOptions} TaskOptions */
 
@@ -23,60 +20,48 @@ const jsEntries = [
     {
         src: 'src/background/index.ts',
         dest: 'background/index.js',
-        reloadType: reload.FULL,
     },
     {
         src: 'src/inject/index.ts',
         dest: 'inject/index.js',
-        reloadType: reload.FULL,
     },
     {
         src: 'src/inject/dynamic-theme/mv3-proxy.ts',
         dest: 'inject/proxy.js',
-        reloadType: reload.FULL,
         platforms: [PLATFORM.CHROMIUM_MV3],
     },
     {
         src: 'src/inject/fallback.ts',
         dest: 'inject/fallback.js',
-        reloadType: reload.FULL,
     },
     {
         src: 'src/inject/color-scheme-watcher.ts',
         dest: 'inject/color-scheme-watcher.js',
-        reloadType: reload.FULL,
         platforms: [PLATFORM.CHROMIUM_MV3],
     },
     {
         src: 'src/ui/devtools/index.tsx',
         dest: 'ui/devtools/index.js',
-        reloadType: reload.UI,
     },
     {
         src: 'src/ui/options/index.tsx',
         dest: 'ui/options/index.js',
-        reloadType: reload.UI,
     },
     {
         src: 'src/ui/popup/index.tsx',
         dest: 'ui/popup/index.js',
-        reloadType: reload.UI,
     },
     {
         src: 'src/ui/stylesheet-editor/index.tsx',
         dest: 'ui/stylesheet-editor/index.js',
-        reloadType: reload.UI,
     },
 ];
 
-/** @type {Record<string, any>} */
-const rollupCache = {};
-
-async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log, test) {
+async function bundleJS(/** @type {JSEntry} */entry, platform, debug) {
     const {src, dest} = entry;
 
     let replace = {};
-        switch (platform) {
+    switch (platform) {
         case PLATFORM.FIREFOX_MV2:
             if (entry.src === 'src/ui/popup/index.tsx') {
                 break;
@@ -97,9 +82,8 @@ async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log
 
     // See comment below
     // TODO(anton): remove this once Firefox supports tab.eval() via WebDriver BiDi
-    const mustRemoveEval = !test && (platform === PLATFORM.FIREFOX_MV2) && (entry.src === 'src/inject/index.ts');
+    const mustRemoveEval = (platform === PLATFORM.FIREFOX_MV2) && (entry.src === 'src/inject/index.ts');
 
-    const cacheId = `${entry.src}-${platform}-${debug}-${watch}-${log}-${test}`;
     const outDir = getDestDir({debug, platform});
 
     const bundle = await rollup.rollup({
@@ -118,7 +102,6 @@ async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log
             // so we have to manually polyfill it via regular eval().
             // This plugin is necessary to avoid (benign) warnings in the console during builds, it just replaces
             // literally one occurrence of eval() in our code even before TypeScript even encounters it.
-            // With this plugin, warning appears only on Firefox test builds.
             // TODO(anton): remove this once Firefox supports tab.eval() via WebDriver BiDi
             // @ts-expect-error This expression is not callable
             rollupPluginReplace({
@@ -142,7 +125,7 @@ async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log
                 removeComments: debug ? false : true,
                 sourceMap: debug ? true : false,
                 inlineSources: debug ? true : false,
-                noEmitOnError: watch ? false : true,
+                noEmitOnError: true,
                 outDir,
                 paths: {
                     '@plus/*': ['./stubs/*'],
@@ -158,16 +141,10 @@ async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log
                 __FIREFOX_MV2__: platform === PLATFORM.FIREFOX_MV2,
                 __THUNDERBIRD__: false,
                 __PLUS__: false,
-                __PORT__: watch ? String(PORT) : '-1',
-                __TEST__: test,
-                __WATCH__: watch,
-                __LOG__: log ? `"${log}"` : false,
+                __TEST__: false,
             }),
         ].filter(Boolean),
-        cache: rollupCache[cacheId],
     });
-    rollupCache[cacheId] = bundle.cache;
-    entry.watchFiles = bundle.watchFiles;
     await bundle.write({
         file: `${outDir}/${dest}`,
         strict: true,
@@ -181,75 +158,19 @@ async function bundleJS(/** @type {JSEntry} */entry, platform, debug, watch, log
  * @returns {ReturnType<typeof createTask>}
  */
 export function createBundleJSTask(jsEntries) {
-    /** @type {string[]} */
-    let currentWatchFiles;
-
-    const getRelevantWatchFiles = () => {
-        const watchFiles = new Set();
-        jsEntries.forEach((entry) => {
-            entry.watchFiles?.forEach((file) => watchFiles.add(file));
-        });
-        return Array.from(watchFiles);
-    };
-
-    /** @type {(options: Partial<TaskOptions> & {platforms: TaskOptions['platforms']}, entries?: JSEntry[]) => Promise<void>} */
-    const bundleEachPlatform = async ({platforms, debug, watch, log, test}, entries) => {
+    /** @type {(options: TaskOptions) => Promise<void>} */
+    const bundleEachPlatform = async ({platforms, debug}) => {
         const allPlatforms = Object.values(PLATFORM);
-        for (const entry of (entries || jsEntries)) {
+        for (const entry of jsEntries) {
             const possiblePlatforms = entry.platforms || allPlatforms;
             const targetPlatforms = possiblePlatforms.filter((platform) => platforms[platform]);
             for (const platform of targetPlatforms) {
-                await bundleJS(entry, platform, debug, watch, log, test);
+                await bundleJS(entry, platform, debug);
             }
         }
     };
 
-    /** @type {(changedFiles: string[], watcher: FSWatcher, platforms: any) => Promise<void>} */
-    const onChange = async (changedFiles, watcher, initialPlatforms) => {
-        /** @type {any} */
-        let platforms = {};
-        const connectedBrowsers = reload.getConnectedBrowsers();
-        if (connectedBrowsers.includes('chrome')) {
-           platforms['chrome-mv3'] = initialPlatforms['chrome-mv3'];
-        }
-        if (connectedBrowsers.includes('firefox')) {
-            platforms.firefox = true;
-        }
-        if (connectedBrowsers.length === 0) {
-            platforms = initialPlatforms;
-        }
-
-        const entries = jsEntries.filter((entry) => {
-            return changedFiles.some((changed) => {
-                return entry.watchFiles?.includes(changed);
-            });
-        });
-        await bundleEachPlatform({platforms, debug: true, watch: true}, entries);
-
-        const newWatchFiles = getRelevantWatchFiles();
-        watcher.unwatch(
-            currentWatchFiles.filter((oldFile) => !newWatchFiles.includes(oldFile))
-        );
-        watcher.add(
-            newWatchFiles.filter((newFile) => currentWatchFiles.includes(newFile))
-        );
-
-        const isUIOnly = entries.every((entry) => entry.reloadType === reload.UI);
-        reload.reload({
-            type: isUIOnly ? reload.UI : reload.FULL,
-        });
-    };
-
-    return createTask(
-        'bundle-js',
-        bundleEachPlatform,
-    ).addWatcher(
-        () => {
-            currentWatchFiles = getRelevantWatchFiles();
-            return currentWatchFiles;
-        },
-        onChange,
-    );
+    return createTask('bundle-js', bundleEachPlatform);
 }
 
 export default createBundleJSTask(jsEntries);

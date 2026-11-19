@@ -1,10 +1,8 @@
 // @ts-check
 import fs from 'node:fs/promises';
-import path from 'node:path';
 
 import {getDestDir, absolutePath} from './paths.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
 import {createTask} from './task.js';
 import {readFile, writeFile} from './utils.js';
 
@@ -98,24 +96,9 @@ async function writeFiles(data, fileName, {platforms, debug}){
  * @returns {ReturnType<typeof createTask>}
  */
 export function createBundleLocalesTask(srcLocalesDir) {
-    /** @type {(changedFiles: string[], watcher: any, platforms: any) => Promise<void>} */
-    const onChange = async (changedFiles, _, platforms) => {
-        const localesSrcDir = absolutePath(srcLocalesDir);
-        for (const file of changedFiles) {
-            const fileName = file.substring(file.lastIndexOf(path.sep) + 1);
-            const code = /** @type {string} */(fileName.split('.').at(-2));
-            const locale = await mergeLocale(localesSrcDir, code);
-            await writeFiles(locale, fileName, {platforms, debug: true});
-        }
-        reload.reload({type: reload.FULL});
-    };
-
     return createTask(
         'bundle-locales',
         (options) => bundleLocales(srcLocalesDir, options),
-    ).addWatcher(
-        [`${srcLocalesDir}/**/*.config`],
-        onChange,
     );
 }
 

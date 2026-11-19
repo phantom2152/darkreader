@@ -9,9 +9,7 @@ import bundleManifest from './bundle-manifest.js';
 import clean from './clean.js';
 import codeStyle from './code-style.js';
 import copy from './copy.js';
-import saveLog from './log.js';
 import {PLATFORM} from './platform.js';
-import * as reload from './reload.js';
 import {runTasks} from './task.js';
 import {log} from './utils.js';
 import zip from './zip.js';
@@ -24,7 +22,6 @@ const standardTask = [
     bundleLocales,
     bundleManifest,
     copy,
-    saveLog,
 ];
 
 const buildTask = [
@@ -33,17 +30,7 @@ const buildTask = [
     zip,
 ];
 
-const VALID_FLAGS = [
-    '--chrome-mv3',
-    '--firefox',
-    '--release',
-    '--debug',
-    '--watch',
-    '--log-info',
-    '--log-warn',
-    '--log-assert',
-    '--test',
-];
+const VALID_FLAGS = ['--chrome-mv3', '--firefox', '--release', '--debug'];
 
 function printHelp() {
     console.log([
@@ -56,21 +43,14 @@ function printHelp() {
         'Build type (at least one required):',
         '  --release      Release build, prettified and zipped to build/release/',
         '  --debug        Debug build to build/debug/',
-        '  --watch        Incremental debug build',
     ].join('\n'));
 }
 
-async function build({platforms, debug, watch, log: logging, test}) {
+async function build({platforms, debug}) {
     log.ok('BUILD');
     try {
-        await runTasks(debug ? standardTask : buildTask, {platforms, debug, watch, log: logging, test, version: false});
-        if (watch) {
-            standardTask.forEach((task) => task.watch(platforms));
-            reload.reload({type: reload.FULL});
-            log.ok('Watching...');
-        } else {
-            log.ok('MISSION PASSED! RESPECT +');
-        }
+        await runTasks(debug ? standardTask : buildTask, {platforms, debug});
+        log.ok('MISSION PASSED! RESPECT +');
     } catch (err) {
         console.log(err);
         log.error(`MISSION FAILED!`);
@@ -78,12 +58,12 @@ async function build({platforms, debug, watch, log: logging, test}) {
     }
 }
 
-async function run({release, debug, platforms, watch, log: logging, test}) {
+async function run({release, debug, platforms}) {
     if (release) {
-        await build({platforms, debug: false, watch: false, log: null, test: false});
+        await build({platforms, debug: false});
     }
     if (debug) {
-        await build({platforms, debug, watch, log: logging, test});
+        await build({platforms, debug: true});
     }
 }
 
@@ -95,37 +75,21 @@ function getParams(args) {
         process.exit(1);
     }
 
-    /** @type {Record<string, string>} */
-    const argMap = {
-        '--chrome-mv3': PLATFORM.CHROMIUM_MV3,
-        '--firefox': PLATFORM.FIREFOX_MV2,
-    };
     /** @type {Record<string, boolean>} */
     const platforms = {
-        [PLATFORM.CHROMIUM_MV3]: false,
-        [PLATFORM.FIREFOX_MV2]: false,
+        [PLATFORM.CHROMIUM_MV3]: args.includes('--chrome-mv3'),
+        [PLATFORM.FIREFOX_MV2]: args.includes('--firefox'),
     };
-    let anySelected = false;
-    for (const arg of args) {
-        if (argMap[arg]) {
-            platforms[argMap[arg]] = true;
-            anySelected = true;
-        }
-    }
-    if (!anySelected) {
-        Object.keys(platforms).forEach((platform) => platforms[platform] = true);
+    if (!platforms[PLATFORM.CHROMIUM_MV3] && !platforms[PLATFORM.FIREFOX_MV2]) {
+        platforms[PLATFORM.CHROMIUM_MV3] = true;
+        platforms[PLATFORM.FIREFOX_MV2] = true;
     }
 
-    const release = args.includes('--release');
-    const debug = args.includes('--debug');
-    const watch = args.includes('--watch');
-    const logInfo = watch && args.includes('--log-info');
-    const logWarn = watch && args.includes('--log-warn');
-    const logAssert = watch && args.includes('--log-assert');
-    const logLevel = logWarn ? 'warn' : (logInfo ? 'info' : (logAssert ? 'assert' : null));
-    const test = args.includes('--test');
-
-    return {release, debug, platforms, watch, log: logLevel, test};
+    return {
+        release: args.includes('--release'),
+        debug: args.includes('--debug'),
+        platforms,
+    };
 }
 
 run(getParams(process.argv.slice(2)));
