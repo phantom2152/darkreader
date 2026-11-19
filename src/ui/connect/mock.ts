@@ -39,8 +39,6 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
                 behavior: 'OnOff',
                 mode: '',
             },
-            previewNewDesign: false,
-            previewNewestDesign: false,
             time: {
                 activation: '18:00',
                 deactivation: '9:00',
@@ -92,6 +90,5 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
             isInjected: true,
             isDarkThemeDetected: false,
         },
-        uiHighlights: [],
     } as ExtensionData, override);
 }
