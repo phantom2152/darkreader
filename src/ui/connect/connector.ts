@@ -105,8 +105,12 @@ export default class Connector implements ExtensionActions {
         chrome.runtime.sendMessage<MessageUItoBG>({type: MessageTypeUItoBG.TOGGLE_ACTIVE_TAB, data: {}});
     }
 
-    loadConfig(options: {local: boolean}): void {
-        chrome.runtime.sendMessage<MessageUItoBG>({type: MessageTypeUItoBG.LOAD_CONFIG, data: options});
+    updateConfigs(): void {
+        chrome.runtime.sendMessage<MessageUItoBG>({type: MessageTypeUItoBG.UPDATE_CONFIGS});
+    }
+
+    resetConfigs(): void {
+        chrome.runtime.sendMessage<MessageUItoBG>({type: MessageTypeUItoBG.RESET_CONFIGS});
     }
 
     async applyDevFixes(type: DevFixType, text: string): Promise<void> {

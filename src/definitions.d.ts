@@ -9,11 +9,18 @@ export interface ExtensionData {
     isEnabled: boolean;
     isReady: boolean;
     isAllowedFileSchemeAccess: boolean;
+    configStatus: ConfigStatus;
     settings: UserSettings;
     shortcuts: Shortcuts;
     colorScheme: ParsedColorSchemeConfig;
     forcedScheme: 'dark' | 'light' | null;
     activeTab: TabInfo;
+}
+
+export interface ConfigStatus {
+    updatedAt: number | null;
+    updating: boolean;
+    error: string | null;
 }
 
 export type DevFixType = 'detector' | 'dynamic' | 'filter' | 'static';
@@ -30,7 +37,8 @@ export interface ExtensionActions {
     setTheme(theme: Partial<Theme>): void;
     setShortcut(command: string, shortcut: string): Promise<string | null>;
     toggleActiveTab(): void;
-    loadConfig(options: {local: boolean}): void;
+    updateConfigs(): void;
+    resetConfigs(): void;
     applyDevFixes(type: DevFixType, text: string): Promise<void>;
     resetDevFixes(type: DevFixType): void;
 }
@@ -97,7 +105,6 @@ export interface UserSettings {
     disabledFor: string[];
     changeBrowserTheme: boolean;
     syncSettings: boolean;
-    syncSitesFixes: boolean;
     automation: Automation;
     time: TimeSettings;
     location: LocationSettings;

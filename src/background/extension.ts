@@ -243,7 +243,7 @@ export class Extension {
         await TabManager.cleanState();
         await DevTools.init(Extension.onSettingsChanged);
         await Promise.all([
-            ConfigManager.load({local: true}),
+            ConfigManager.load(),
             Extension.MV3syncSystemColorStateManager(null),
             UserStorage.loadSettings(),
         ]);
@@ -256,9 +256,6 @@ export class Extension {
                     logWarn('User has enabled context menus, but did not provide permission.');
                 }
             });
-        }
-        if (UserStorage.settings.syncSitesFixes) {
-            await ConfigManager.load({local: false});
         }
         Extension.updateAutoState();
         Extension.runWakeDetector();
@@ -285,7 +282,8 @@ export class Extension {
             changeSettings: Extension.changeSettings,
             setTheme: Extension.setTheme,
             toggleActiveTab: Extension.toggleActiveTab,
-            loadConfig: ConfigManager.load,
+            updateConfigs: Extension.updateConfigs,
+            resetConfigs: Extension.resetConfigs,
             applyDevFixes: DevTools.applyFixes,
             resetDevFixes: DevTools.resetFixes,
             waitUntilReady: Extension.waitUntilReady,
@@ -411,6 +409,7 @@ export class Extension {
             isEnabled: Extension.isExtensionSwitchedOn(),
             isReady: true,
             isAllowedFileSchemeAccess,
+            configStatus: {...ConfigManager.status},
             settings: UserStorage.settings,
             shortcuts,
             colorScheme: ConfigManager.COLOR_SCHEMES_RAW!,
@@ -569,6 +568,14 @@ export class Extension {
     private static async reportChanges() {
         const info = await Extension.collectData();
         Messenger.reportChanges(info);
+    }
+
+    private static async updateConfigs() {
+        await ConfigManager.update(() => Extension.reportChanges());
+    }
+
+    private static async resetConfigs() {
+        await ConfigManager.reset(() => Extension.reportChanges());
     }
 
     private static async toggleActiveTab() {

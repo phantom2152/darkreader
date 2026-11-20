@@ -1,4 +1,5 @@
 import {DEFAULT_COLORSCHEME} from '../defaults';
+import type {ConfigStatus} from '../definitions';
 import {indexSitesFixesConfig} from '../generators/utils/parse';
 import type {SiteFixesIndex} from '../generators/utils/parse';
 import type {ParsedColorSchemeConfig} from '../utils/colorscheme-parser';
@@ -8,7 +9,8 @@ import {parseArray} from '../utils/text';
 import {getDuration} from '../utils/time';
 import {indexURLTemplateList, isURLInIndexedList} from '../utils/url';
 import type {URLTemplateIndex} from '../utils/url';
-import UserStorage from './user-storage';
+
+import {readLocalStorage, removeLocalStorage, writeLocalStorage} from './utils/extension-api';
 import {logWarn} from './utils/log';
 import {readText} from './utils/network';
 
@@ -39,17 +41,21 @@ const CONFIG_URLs = {
     },
 };
 
+type ConfigName = keyof typeof CONFIG_URLs;
+const CONFIG_NAMES = Object.keys(CONFIG_URLs) as ConfigName[];
+
 const REMOTE_TIMEOUT_MS = getDuration({seconds: 10});
 
-interface LocalConfig {
-    local: boolean;
+interface StoredConfigs {
+    updatedAt: number;
+    raw: Record<ConfigName, string>;
 }
 
-interface Config extends LocalConfig {
-    name?: string;
-    local: boolean;
-    localURL: string;
-    remoteURL?: string;
+function isStoredConfigs(value: any): value is StoredConfigs {
+    return Boolean(value) &&
+        typeof value.updatedAt === 'number' &&
+        Boolean(value.raw) &&
+        CONFIG_NAMES.every((name) => typeof value.raw[name] === 'string');
 }
 
 export default class ConfigManager {
@@ -63,6 +69,12 @@ export default class ConfigManager {
     static STATIC_THEMES_INDEX: SiteFixesIndex | null;
     static STATIC_THEMES_RAW: string | null;
     static COLOR_SCHEMES_RAW: ParsedColorSchemeConfig | null;
+
+    static status: ConfigStatus = {
+        updatedAt: null,
+        updating: false,
+        error: null,
+    };
 
     static raw = {
         darkSites: null as string | null,
@@ -81,112 +93,72 @@ export default class ConfigManager {
         staticThemes: null as string | null,
     };
 
-    private static async loadConfig({
-        name,
-        local,
-        localURL,
-        remoteURL,
-    }: Config) {
-        let $config: string;
-        const loadLocal = async () => await readText({url: localURL});
-        if (local) {
-            $config = await loadLocal();
-        } else {
+    /** Loads configs from the stored (manually updated) copy, or from files bundled with the build. Never uses the network. */
+    static async load(): Promise<void> {
+        const data = await readLocalStorage<{updatedConfigs: unknown}>({updatedConfigs: null});
+        const stored = isStoredConfigs(data.updatedConfigs) ? data.updatedConfigs : null;
+        ConfigManager.status.updatedAt = stored ? stored.updatedAt : null;
+
+        await Promise.all(CONFIG_NAMES.map(async (name) => {
             try {
-                $config = await readText({
-                    url: `${remoteURL}?nocache=${Date.now()}`,
-                    timeout: REMOTE_TIMEOUT_MS,
-                });
+                ConfigManager.raw[name] = stored ? stored.raw[name] : await readText({url: CONFIG_URLs[name].local});
             } catch (err) {
-                console.error(`${name} remote load error`, err);
-                $config = await loadLocal();
+                console.error(`${name} load error`, err);
             }
-        }
-        return $config;
-    }
+        }));
 
-    private static async loadColorSchemes({local}: LocalConfig) {
-        const $config = await ConfigManager.loadConfig({
-            name: 'Color Schemes',
-            local,
-            localURL: CONFIG_URLs.colorSchemes.local,
-            remoteURL: CONFIG_URLs.colorSchemes.remote,
-        });
-        ConfigManager.raw.colorSchemes = $config;
         ConfigManager.handleColorSchemes();
-    }
-
-    private static async loadDarkSites({local}: LocalConfig) {
-        const sites = await ConfigManager.loadConfig({
-            name: 'Dark Sites',
-            local,
-            localURL: CONFIG_URLs.darkSites.local,
-            remoteURL: CONFIG_URLs.darkSites.remote,
-        });
-        ConfigManager.raw.darkSites = sites;
         ConfigManager.handleDarkSites();
-    }
-
-    private static async loadDetectorHints({local}: LocalConfig) {
-        const $config = await ConfigManager.loadConfig({
-            name: 'Detector Hints',
-            local,
-            localURL: CONFIG_URLs.detectorHints.local,
-            remoteURL: CONFIG_URLs.detectorHints.remote,
-        });
-        ConfigManager.raw.detectorHints = $config;
         ConfigManager.handleDetectorHints();
-    }
-
-    private static async loadDynamicThemeFixes({local}: LocalConfig) {
-        const fixes = await ConfigManager.loadConfig({
-            name: 'Dynamic Theme Fixes',
-            local,
-            localURL: CONFIG_URLs.dynamicThemeFixes.local,
-            remoteURL: CONFIG_URLs.dynamicThemeFixes.remote,
-        });
-        ConfigManager.raw.dynamicThemeFixes = fixes;
         ConfigManager.handleDynamicThemeFixes();
-    }
-
-    private static async loadInversionFixes({local}: LocalConfig) {
-        const fixes = await ConfigManager.loadConfig({
-            name: 'Inversion Fixes',
-            local,
-            localURL: CONFIG_URLs.inversionFixes.local,
-            remoteURL: CONFIG_URLs.inversionFixes.remote,
-        });
-        ConfigManager.raw.inversionFixes = fixes;
         ConfigManager.handleInversionFixes();
-    }
-
-    private static async loadStaticThemes({local}: LocalConfig) {
-        const themes = await ConfigManager.loadConfig({
-            name: 'Static Themes',
-            local,
-            localURL: CONFIG_URLs.staticThemes.local,
-            remoteURL: CONFIG_URLs.staticThemes.remote,
-        });
-        ConfigManager.raw.staticThemes = themes;
         ConfigManager.handleStaticThemes();
     }
 
-    static async load(config?: LocalConfig): Promise<void> {
-        if (!config) {
-            await UserStorage.loadSettings();
-            config = {
-                local: !UserStorage.settings.syncSitesFixes,
-            };
+    /** Downloads all configs from CONFIG_URL_BASE. Runs only when the user asks for it. All or nothing. */
+    static async update(onChange: () => void): Promise<void> {
+        if (ConfigManager.status.updating) {
+            return;
         }
+        ConfigManager.status.updating = true;
+        ConfigManager.status.error = null;
+        onChange();
+        try {
+            const raw = {} as Record<ConfigName, string>;
+            await Promise.all(CONFIG_NAMES.map(async (name) => {
+                try {
+                    const text = await readText({
+                        url: `${CONFIG_URLs[name].remote}?nocache=${Date.now()}`,
+                        timeout: REMOTE_TIMEOUT_MS,
+                    });
+                    if (!text.trim()) {
+                        throw new Error('empty file');
+                    }
+                    raw[name] = text;
+                } catch (err) {
+                    throw new Error(`${name}: ${err instanceof Error ? err.message : String(err)}`);
+                }
+            }));
+            const {error} = parseColorSchemeConfig(raw.colorSchemes);
+            if (error) {
+                throw new Error(`colorSchemes: ${error}`);
+            }
+            await writeLocalStorage({updatedConfigs: {updatedAt: Date.now(), raw}});
+            await ConfigManager.load();
+        } catch (err) {
+            ConfigManager.status.error = err instanceof Error ? err.message : String(err);
+        } finally {
+            ConfigManager.status.updating = false;
+            onChange();
+        }
+    }
 
-        await Promise.all([
-            ConfigManager.loadColorSchemes(config),
-            ConfigManager.loadDarkSites(config),
-            ConfigManager.loadDetectorHints(config),
-            ConfigManager.loadDynamicThemeFixes(config),
-            ConfigManager.loadInversionFixes(config),
-            ConfigManager.loadStaticThemes(config),
-        ]).catch((err) => console.error('Fatality', err));
+    /** Discards downloaded configs and returns to the bundled ones. */
+    static async reset(onChange: () => void): Promise<void> {
+        await removeLocalStorage(['updatedConfigs']);
+        ConfigManager.status.error = null;
+        await ConfigManager.load();
+        onChange();
     }
 
     private static handleColorSchemes(): void {

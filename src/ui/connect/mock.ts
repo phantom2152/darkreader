@@ -6,6 +6,7 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
         isEnabled: true,
         isReady: true,
         isAllowedFileSchemeAccess: false,
+        configStatus: {updatedAt: null, updating: false, error: null},
         settings: {
             schemeVersion: 2,
             enabled: true,
@@ -27,7 +28,6 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
             customThemes: [],
             enabledFor: [],
             disabledFor: [],
-            syncSitesFixes: false,
             enableContextMenus: false,
             enabledByDefault: true,
             changeBrowserTheme: false,

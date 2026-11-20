@@ -11,7 +11,8 @@ export interface ExtensionAdapter {
     changeSettings: (settings: Partial<UserSettings>) => void;
     setTheme: (theme: Partial<Theme>) => void;
     toggleActiveTab: () => void;
-    loadConfig: (options: {local: boolean}) => Promise<void>;
+    updateConfigs: () => Promise<void>;
+    resetConfigs: () => Promise<void>;
     applyDevFixes: (type: DevFixType, text: string) => Error | null;
     resetDevFixes: (type: DevFixType) => void;
     waitUntilReady: () => Promise<void>;
@@ -113,8 +114,11 @@ export default class Messenger {
             case MessageTypeUItoBG.TOGGLE_ACTIVE_TAB:
                 Messenger.adapter.toggleActiveTab();
                 break;
-            case MessageTypeUItoBG.LOAD_CONFIG:
-                Messenger.adapter.loadConfig(data);
+            case MessageTypeUItoBG.UPDATE_CONFIGS:
+                Messenger.adapter.updateConfigs();
+                break;
+            case MessageTypeUItoBG.RESET_CONFIGS:
+                Messenger.adapter.resetConfigs();
                 break;
             case MessageTypeUItoBG.APPLY_DEV_FIXES: {
                 const error = Messenger.adapter.applyDevFixes(data.type, data.text);
