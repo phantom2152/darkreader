@@ -84,7 +84,7 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
         activeTab: {
             id: 1,
             documentId: 'id',
-            url: 'https://darkreader.org/',
+            url: 'https://example.com/',
             isProtected: false,
             isInDarkList: false,
             isInjected: true,
