@@ -6,7 +6,7 @@ import {PromiseBarrier} from '../utils/promise-barrier';
 import {isURLMatched} from '../utils/url';
 import {validateSettings} from '../utils/validation';
 
-import {readSyncStorage, readLocalStorage, writeSyncStorage, writeLocalStorage, removeSyncStorage, removeLocalStorage} from './utils/extension-api';
+import {readLocalStorage, writeLocalStorage, removeLocalStorage} from './utils/extension-api';
 import {logWarn} from './utils/log';
 
 
@@ -99,59 +99,27 @@ export default class UserStorage {
         let local = await readLocalStorage(DEFAULT_SETTINGS);
 
         if (local.schemeVersion < 2) {
-            const sync = await readSyncStorage({schemeVersion: 0});
-            if (!sync || sync.schemeVersion < 2) {
-                const deprecatedDefaults = {
-                    siteList: [],
-                    siteListEnabled: [],
-                    applyToListedOnly: false,
-                };
-                const localDeprecated = await readLocalStorage(deprecatedDefaults);
-                const localTransformed = UserStorage.migrateSiteListsV2(localDeprecated);
-                await writeLocalStorage({schemeVersion: 2, ...localTransformed});
-                await removeLocalStorage(Object.keys(deprecatedDefaults));
+            const deprecatedDefaults = {
+                siteList: [],
+                siteListEnabled: [],
+                applyToListedOnly: false,
+            };
+            const localDeprecated = await readLocalStorage(deprecatedDefaults);
+            const localTransformed = UserStorage.migrateSiteListsV2(localDeprecated);
+            await writeLocalStorage({schemeVersion: 2, ...localTransformed});
+            await removeLocalStorage(Object.keys(deprecatedDefaults));
 
-                const syncDeprecated = await readSyncStorage(deprecatedDefaults);
-                const syncTransformed = UserStorage.migrateSiteListsV2(syncDeprecated);
-                await writeSyncStorage({schemeVersion: 2, ...syncTransformed});
-                await removeSyncStorage(Object.keys(deprecatedDefaults));
-
-                local = await readLocalStorage(DEFAULT_SETTINGS);
-            }
+            local = await readLocalStorage(DEFAULT_SETTINGS);
         }
 
         const {errors: localCfgErrors} = validateSettings(local);
         localCfgErrors.forEach((err) => logWarn(err));
-        if (local.syncSettings == null) {
-            local.syncSettings = DEFAULT_SETTINGS.syncSettings;
-        }
-        if (!local.syncSettings) {
-            UserStorage.migrateAutomationSettings(local);
-            UserStorage.migrateBuiltInSVGFilterToCSSFilter(local);
-            UserStorage.fillDefaults(local);
-            UserStorage.loadBarrier.resolve(local);
-            return local;
-        }
 
-        const $sync = await readSyncStorage(DEFAULT_SETTINGS);
-        if (!$sync) {
-            logWarn('Sync settings are missing');
-            local.syncSettings = false;
-            UserStorage.set({syncSettings: false});
-            UserStorage.saveSyncSetting(false);
-            UserStorage.loadBarrier.resolve(local);
-            return local;
-        }
-
-        const {errors: syncCfgErrors} = validateSettings($sync);
-        syncCfgErrors.forEach((err) => logWarn(err));
-
-        UserStorage.migrateAutomationSettings($sync);
-        UserStorage.migrateBuiltInSVGFilterToCSSFilter($sync);
-        UserStorage.fillDefaults($sync);
-
-        UserStorage.loadBarrier.resolve($sync);
-        return $sync;
+        UserStorage.migrateAutomationSettings(local);
+        UserStorage.migrateBuiltInSVGFilterToCSSFilter(local);
+        UserStorage.fillDefaults(local);
+        UserStorage.loadBarrier.resolve(local);
+        return local;
     }
 
     static async saveSettings(): Promise<void> {
@@ -164,17 +132,6 @@ export default class UserStorage {
         await UserStorage.saveSettingsIntoStorage();
     }
 
-    static async saveSyncSetting(sync: boolean): Promise<void> {
-        const obj = {syncSettings: sync};
-        await writeLocalStorage(obj);
-        try {
-            await writeSyncStorage(obj);
-        } catch (err) {
-            logWarn('Settings synchronization was disabled due to error:', chrome.runtime.lastError);
-            UserStorage.set({syncSettings: false});
-        }
-    }
-
     private static saveSettingsIntoStorage = debounce(SAVE_TIMEOUT, async () => {
         if (UserStorage.saveStorageBarrier) {
             await UserStorage.saveStorageBarrier.entry();
@@ -182,19 +139,7 @@ export default class UserStorage {
         }
         UserStorage.saveStorageBarrier = new PromiseBarrier();
 
-        const settings = UserStorage.settings;
-        if (settings.syncSettings) {
-            try {
-                await writeSyncStorage(settings);
-            } catch (err) {
-                logWarn('Settings synchronization was disabled due to error:', chrome.runtime.lastError);
-                UserStorage.set({syncSettings: false});
-                await UserStorage.saveSyncSetting(false);
-                await writeLocalStorage(settings);
-            }
-        } else {
-            await writeLocalStorage(settings);
-        }
+        await writeLocalStorage(UserStorage.settings);
 
         UserStorage.saveStorageBarrier.resolve();
         UserStorage.saveStorageBarrier = null;

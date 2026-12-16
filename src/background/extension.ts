@@ -531,10 +531,6 @@ export class Extension {
             Extension.updateAutoState();
             Extension.onAppToggle();
         }
-        if (prev.syncSettings !== UserStorage.settings.syncSettings) {
-            const promise = UserStorage.saveSyncSetting(UserStorage.settings.syncSettings);
-            promises.push(promise);
-        }
         if (Extension.isExtensionSwitchedOn() && $settings.changeBrowserTheme != null && prev.changeBrowserTheme !== $settings.changeBrowserTheme) {
             if ($settings.changeBrowserTheme) {
                 setWindowTheme(UserStorage.settings.theme);
