@@ -33,7 +33,6 @@ export function getMockData(override = {} as Partial<ExtensionData>): ExtensionD
             changeBrowserTheme: false,
             enableForPDF: true,
             enableForProtectedPages: false,
-            syncSettings: true,
             automation: {
                 enabled: false,
                 behavior: 'OnOff',

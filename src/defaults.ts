@@ -85,7 +85,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
     enabledFor: [],
     disabledFor: [],
     changeBrowserTheme: false,
-    syncSettings: true,
     automation: {
         enabled: isEdge && isMobile ? true : false,
         mode: isEdge && isMobile ? AutomationMode.SYSTEM : AutomationMode.NONE,

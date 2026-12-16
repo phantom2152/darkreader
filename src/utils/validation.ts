@@ -142,7 +142,6 @@ export function validateSettings(settings: Partial<UserSettings>): SettingValida
 
     validateProperty(settings, 'enabledByDefault', isBoolean, DEFAULT_SETTINGS);
     validateProperty(settings, 'changeBrowserTheme', isBoolean, DEFAULT_SETTINGS);
-    validateProperty(settings, 'syncSettings', isBoolean, DEFAULT_SETTINGS);
     validateProperty(settings, 'automation', (automation: Automation) => {
         if (!isPlainObject(automation)) {
             return false;

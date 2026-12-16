@@ -104,7 +104,6 @@ export interface UserSettings {
     enabledFor: string[];
     disabledFor: string[];
     changeBrowserTheme: boolean;
-    syncSettings: boolean;
     automation: Automation;
     time: TimeSettings;
     location: LocationSettings;

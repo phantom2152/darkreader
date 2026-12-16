@@ -9,11 +9,9 @@ import {ExportSettings} from './export-settings';
 import {ImportSettings} from './import-settings';
 import {ResetSettings} from './reset-settings';
 import {ResetConfigs, UpdateConfigs} from './update-configs';
-import {SyncSettings} from './sync-settings';
 
 export function AdvancedTab(props: ViewProps): Malevic.Child {
     return <div class="settings-tab">
-        <SyncSettings {...props} />
         <UpdateConfigs {...props} />
         <ResetConfigs {...props} />
         <EnableForProtectedPages {...props} />
