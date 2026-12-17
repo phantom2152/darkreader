@@ -42,7 +42,7 @@ function html(platform, title, hasLoader, hasStyleSheet, compatibility) {
 /** @type {HTMLEntry[]} */
 const htmlEntries = [
     {
-        title: 'Dark Reader background',
+        title: 'Phantom Dark background',
         path: 'background/index.html',
         hasLoader: false,
         hasStyleSheet: false,
@@ -50,28 +50,28 @@ const htmlEntries = [
         platforms: [PLATFORM.FIREFOX_MV2],
     },
     {
-        title: 'Dark Reader settings',
+        title: 'Phantom Dark settings',
         path: 'ui/popup/index.html',
         hasLoader: true,
         hasStyleSheet: true,
         hasCompatibilityCheck: true,
     },
     {
-        title: 'Dark Reader settings',
+        title: 'Phantom Dark settings',
         path: 'ui/options/index.html',
         hasLoader: false,
         hasStyleSheet: true,
         hasCompatibilityCheck: false,
     },
     {
-        title: 'Dark Reader developer tools',
+        title: 'Phantom Dark developer tools',
         path: 'ui/devtools/index.html',
         hasLoader: false,
         hasStyleSheet: true,
         hasCompatibilityCheck: false,
     },
     {
-        title: 'Dark Reader CSS editor',
+        title: 'Phantom Dark CSS editor',
         path: 'ui/stylesheet-editor/index.html',
         hasLoader: false,
         hasStyleSheet: true,

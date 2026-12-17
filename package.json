@@ -1,7 +1,7 @@
 {
-  "name": "darkreader",
+  "name": "phantom-dark",
   "version": "4.9.135",
-  "description": "Dark mode for every website",
+  "description": "Personal fork of Dark Reader: dark mode for every website",
   "scripts": {
     "build": "node --max-old-space-size=3072 tasks/build.js --release",
     "build:chrome": "node --max-old-space-size=3072 tasks/build.js --release --chrome-mv3",

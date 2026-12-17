@@ -87,7 +87,7 @@ function Header(props: HeaderProps) {
     return (
         <header class="header">
             <span class="header__logo">
-                Dark Reader
+                Phantom Dark
             </span>
             <div class="header__control header__site-toggle">
                 <SiteToggle

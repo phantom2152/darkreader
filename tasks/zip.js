@@ -63,7 +63,7 @@ async function zip({platforms, debug}) {
         const format = chromePlatforms.includes(platform) ? 'zip' : 'xpi';
         promises.push(archiveDirectory({
             dir: getDestDir({debug, platform}),
-            dest: `${releaseDir}/darkreader-${platform}.${format}`,
+            dest: `${releaseDir}/phantom-dark-${platform}.${format}`,
             date,
             // Reproducible builds: set permission flags on file like chmod 644 or -rw-r--r--
             // This is needed because the built file might have different flags on different systems

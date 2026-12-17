@@ -11,7 +11,7 @@ async function patchManifest(platform, debug) {
     const manifestPatch = await readJSON(absolutePath(`src/manifest-${platform}.json`));
     const patched = {...manifest, ...manifestPatch};
     if (debug && isMV3) {
-        patched.name = 'Dark Reader MV3';
+        patched.name = 'Phantom Dark MV3';
     }
     if (isMV3) {
         patched.browser_action = undefined;
