@@ -34,7 +34,7 @@ export default function Body(props: DevtoolsProps): Malevic.Child {
     return (
         <body>
             <header>
-                <img id="logo" src="../assets/images/darkreader-type.svg" alt="Dark Reader" />
+                <img id="logo" src="../assets/images/darkreader-type.svg" alt="Phantom Dark" />
                 <h1 id="title">Developer Tools</h1>
             </header>
             <TabPanel activeTabId={store.activeTabId} onTabChange={onTabChange}>
